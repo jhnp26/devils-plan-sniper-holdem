@@ -1,0 +1,28 @@
+:root{--bg:#14110f;--card:#1f1a17;--line:#3a312b;--fg:#f3ece6;--mute:#a89b90;--acc:#e0483e;--ok:#5fbf7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:28px;margin:0 0 4px}h1 b{color:var(--acc)}
+.sub{color:var(--mute);margin:0 0 18px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+h2{font-size:20px;margin:0 0 12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:var(--acc);color:#fff;font-weight:700}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg);font-weight:500}
+button:disabled{opacity:.35;cursor:default}
+.wide{width:100%;font-size:18px;padding:16px;margin-top:8px}
+input{font:inherit;background:#120f0d;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:10px}.row>span{min-width:100px;color:var(--mute)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.grid button,.tile{background:#2a231f;font-size:22px;padding:16px 0;border-radius:10px;color:var(--fg);font-weight:700;text-align:center}
+.grid button.sel,.tile.sel{background:var(--acc);color:#fff}
+.big{font-size:40px;font-weight:800;text-align:center;margin:10px 0}
+.res li{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:4px;background:#2a231f}
+.res li.win{background:#1f3a29;outline:1px solid var(--ok)}.res li.dup{opacity:.5;text-decoration:line-through}
+ol,ul{padding:0;margin:0;list-style:none}
+.score li{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line)}
+.mute{color:var(--mute);font-size:14px}
+details summary{cursor:pointer;color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.c{text-align:center}
+.msg{color:#ffb4a8;min-height:1.5em}

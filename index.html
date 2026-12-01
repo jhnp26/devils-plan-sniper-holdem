@@ -1,0 +1,59 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스나이퍼 홀덤</title><link rel="stylesheet" href="common.css">
+<style>.hand{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}.pc{width:46px;height:64px;border-radius:8px;background:#f4ede4;color:#1a1412;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.pc.mine{background:var(--acc);color:#fff}select{font:inherit;padding:6px;border-radius:8px}</style></head><body><main id="app"></main>
+<script>
+/* 스나이퍼 홀덤: 숫자 카드만 쓰는 홀덤. 공개 4장 + 내 2장으로 족보를 만들고, 각자 족보 하나를 저격하면 그 족보는 무효 */
+const RK=['하이','원페어','투페어','트리플','스트레이트','풀하우스','포카드'];
+const DECK=()=>shuffle([...Array(4)].flatMap(()=>[1,2,3,4,5,6,7,8,9,10]));
+function ev(cs){const c={};cs.forEach(v=>c[v]=(c[v]||0)+1);const vs=Object.keys(c).map(Number).sort((a,b)=>b-a);
+  const of=n=>vs.filter(v=>c[v]>=n),kick=(ex,k)=>cs.filter(v=>!ex.includes(v)).sort((a,b)=>b-a).slice(0,k);
+  const f=of(4);if(f.length)return[6,f[0],...kick([f[0]],1)];
+  const t=of(3);if(t.length){const pr=vs.filter(v=>v!==t[0]&&c[v]>=2);if(pr.length)return[5,t[0],pr[0]]}
+  for(let top=10;top>=5;top--)if([0,1,2,3,4].every(k=>c[top-k]))return[4,top];
+  if(t.length)return[3,t[0],...kick([t[0]],2)];
+  const p=of(2);if(p.length>=2)return[2,p[0],p[1],...kick([p[0],p[1]],1)];
+  if(p.length)return[1,p[0],...kick([p[0]],3)];
+  return[0,...kick([],5)]}
+const cmp=(a,b)=>{for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
+const hn=e=>`${e[1]} ${RK[e[0]]}`;
+const GAME={key:'dp-sniper-holdem',title:'스나이퍼 <b>홀덤</b>',sub:'데블스 플랜 시즌 2 감옥 매치 팬메이드 · 2~8명',
+  defaults:{rounds:8,chips:20},setup:[['rounds','라운드',1,30],['chips','시작 칩',4,100]],
+  rules:['1~10 숫자 카드 4벌(무늬 없음)을 씁니다. 가운데 공개 카드 4장, 각자 내 카드 2장(비공개).','6장 중 5장으로 족보를 만듭니다: 포카드 > 풀하우스 > 스트레이트 > 트리플 > 투페어 > 원페어 > 하이. 같은 족보면 숫자가 큰 쪽이 이겨요.',
+    '참가비 1칩. 각자 몰래 <b>콜</b>(3칩 더 냄) 또는 <b>폴드</b>(참가비만 잃음)를 고르고, 동시에 <b>저격할 족보</b> 하나(예: 9 스트레이트, 7 원페어)를 적습니다.',
+    '공개 후, 누군가 저격한 족보와 정확히 같은 족보를 가진 사람은 무효. 남은 콜 중 가장 높은 족보가 판을 가져갑니다. 아무도 없으면 판은 다음 라운드로.',
+    '칩이 4개 미만이면 쉽니다. 마지막 라운드 뒤 칩이 가장 많은 사람이 우승.'],
+  start(){S.players.forEach(p=>p.chips=S.cfg.chips);S.round=1;S.carry=0;this.newRound()},
+  newRound(){S.deck=DECK();S.board=S.deck.splice(0,4);
+    S.players.forEach(p=>{p.inn=p.chips>=4;if(p.inn)p.chips-=1;p.cards=p.inn?S.deck.splice(0,2):[];p.act=null;p.snipe=null});
+    S.pot=S.players.filter(p=>p.inn).length+(S.carry||0);S.carry=0;S.turn=-1;this.nextTurn()},
+  nextTurn(){do S.turn++;while(S.turn<S.players.length&&!S.players[S.turn].inn);go(S.turn<S.players.length?'pass':'wait')},
+  e:i=>ev(S.board.concat(S.players[i].cards)),
+  result(){const gain=S.players.map(()=>0),sn=S.players.filter(p=>p.snipe).map(p=>p.snipe),hit=i=>{const e=this.e(i);return sn.some(s=>s[0]===e[0]&&s[1]===e[1])};
+    const el=S.players.map((p,i)=>i).filter(i=>S.players[i].act==='call'&&!hit(i));if(!el.length)return{gain,carry:S.pot,w:[],hit};
+    let b=el[0];el.forEach(i=>{if(cmp(this.e(i),this.e(b))>0)b=i});const w=el.filter(i=>cmp(this.e(i),this.e(b))===0),q=Math.floor(S.pot/w.length);
+    w.forEach(i=>gain[i]=q);gain[w[0]]+=S.pot-q*w.length;return{gain,carry:0,w,hit}},
+  cards:(a,cls)=>`<div class="hand">${a.map(c=>`<span class="pc ${cls||''}">${c}</span>`).join('')}</div>`,
+  view(){const c=S.cfg,L=`${S.round} / ${c.rounds} 라운드 · 판돈 ${S.pot}`,p=S.players[S.turn];
+    if(S.screen==='pass')return passView(S.turn,L,'내 카드 보기','pick')+`<div class="card"><h2>공개 카드</h2>${this.cards(S.board)}</div>`+this.board();
+    if(S.screen==='pick')return `<div class="card"><p class="mute">${L} · 내 칩 ${p.chips}</p><h2>공개 카드</h2>${this.cards(S.board)}<h2>${nm(S.turn)}의 카드</h2>${this.cards(p.cards,'mine')}
+      <p class="c">내 족보: <b>${hn(this.e(S.turn))}</b></p>
+      <div class="row"><span>저격할 족보</span><span><select id="rn">${[10,9,8,7,6,5,4,3,2,1].map(n=>`<option>${n}</option>`).join('')}</select> <select id="rk">${RK.map((r,i)=>`<option value="${i}" ${i===4?'selected':''}>${r}</option>`).join('')}</select></span></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr"><button data-act="call">콜 (3칩)</button><button data-act="fold">폴드</button></div></div>`;
+    if(S.screen==='wait')return `<div class="card c"><p class="mute">${L}</p><h2>모두 골랐어요</h2><button class="wide" data-act="show">동시 공개</button></div>`;
+    if(S.screen==='res'){const r=this.result();return `<div class="card"><p class="mute">${S.round} 라운드 결과 · 판돈 ${S.pot}</p>${this.cards(S.board)}
+      <div class="big">${r.w.length?r.w.map(nm).join(', ')+' +'+r.gain[r.w[0]]:'승자 없음 · 판 이월'}</div>
+      <p class="mute">저격: ${S.players.map((q,i)=>q.snipe?`${nm(i)} → ${hn(q.snipe)}`:'').filter(Boolean).join(' · ')}</p>
+      <ul class="res">${S.players.map((q,i)=>!q.inn?`<li class="dup"><span>${nm(i)}</span><b>쉼</b></li>`:`<li class="${r.w.includes(i)?'win':q.act==='fold'||r.hit(i)?'dup':''}"><span>${nm(i)} <span class="mute">${q.cards.join(' · ')} · ${hn(this.e(i))}</span></span><b>${q.act==='fold'?'폴드':r.hit(i)?'저격당함':r.w.includes(i)?'+'+r.gain[i]:'콜'}</b></li>`).join('')}</ul>
+      <button class="wide" data-act="next">${S.round>=c.rounds?'최종 결과':'다음 라운드'}</button></div>`+this.board()}
+    if(S.screen==='end'){const hi=Math.max(...S.players.map(p=>p.chips));return `<div class="card c"><p class="mute">최종 결과</p><div class="big">🏆 ${S.players.map((p,i)=>i).filter(i=>S.players[i].chips===hi).map(nm).join(', ')}</div><button class="wide" data-act="again">같은 멤버로 다시</button></div>`+this.board()}
+  },
+  board(){return scoreboard('칩',p=>p.chips,p=>`${p.chips}개`)},
+  act(a){const p=S.players[S.turn];
+    if(a==='pick')return go('pick');
+    if(a==='call'||a==='fold'){p.snipe=[+$('#rk').value,+$('#rn').value];p.act=a;if(a==='call'){p.chips-=3;S.pot+=3}return this.nextTurn()}
+    if(a==='show')return go('res');
+    if(a==='next'){const r=this.result();S.players.forEach((q,i)=>q.chips+=r.gain[i]);S.carry=r.carry;if(S.round>=S.cfg.rounds)return go('end');S.round++;return this.newRound()}
+    if(a==='again')return this.start();
+  }};
+</script><script src="base.js"></script></body></html>
